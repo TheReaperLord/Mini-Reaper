@@ -82,7 +82,7 @@ After last year I upped the character limit massively, so you can enter up to 10
     
     @app_commands.command(name="resend", description="doesn't shuffle, just resends")
     @app_commands.checks.has_permissions(administrator=True)
-    async def resend(self, interaction: discord.Interaction, real: bool):
+    async def resend(self, interaction: discord.Interaction, real: bool, member: discord.Member=None):
         await interaction.response.defer(ephemeral=True)
 
         server = interaction.guild_id
@@ -92,6 +92,8 @@ After last year I upped the character limit massively, so you can enter up to 10
             print(secretSantaInfo)
             secretSanta = secretSantaInfo[0]
             secretSanta = await self.bot.fetch_user(secretSanta)
+            if member != None and member != secretSanta:
+                pass
             receiver_msg = SQLQuery.getData("SELECT message FROM secretSantaParticipants WHERE server = {0} AND id = {1}".format(server, secretSantaInfo[1]))[0][0]
             receiver = await self.bot.fetch_user(secretSantaInfo[1])
             msg = "{0}'s secret santa is {1}".format(secretSanta.name, receiver.name)
