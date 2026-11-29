@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
 
+# Record who has been successfully messaged
+# Create command to resend to one person
+
 from ast import Try
 import discord
 from discord import app_commands
@@ -58,10 +61,16 @@ After last year I upped the character limit massively, so you can enter up to 10
             SQLQuery.sendData("UPDATE secretSantaParticipants SET gifted = ? WHERE id = ? AND server = ?", secretSanta.id, receiver.id, server)
             await secretSanta.create_dm()
             if real == True:
-                print("sending DM")
-                await secretSanta.dm_channel.send(msg)
+                print("sending DM to {0}".format(secretSanta))
+                try:
+                    await secretSanta.dm_channel.send(msg)
+                except Exception: 
+                    await interaction.channel.send("Failed to send message to {0}".format(secretSanta.name))
                 if receiver_msg != None:
-                    await secretSanta.dm_channel.send("They included a message to help you: {}".format(receiver_msg))
+                    try:
+                        await secretSanta.dm_channel.send("They included a message to help you: {}".format(receiver_msg))
+                    except Exception: 
+                        await interaction.channel.send("Failed to send message to {0}".format(secretSanta.name))
             else:
                 await interaction.channel.send(msg)
                 if receiver_msg != None:
@@ -70,6 +79,43 @@ After last year I upped the character limit massively, so you can enter up to 10
                     await interaction.channel.send("No Message")
         await interaction.channel.send("Merry Christmas")
         await interaction.followup.send("DMs Sent", ephemeral=True)
+    
+    @app_commands.command(name="resend", description="doesn't shuffle, just resends")
+    @app_commands.checks.has_permissions(administrator=True)
+    async def resend(self, interaction: discord.Interaction, real: bool):
+        await interaction.response.defer(ephemeral=True)
+
+        server = interaction.guild_id
+        secretSantaMembers = SQLQuery.getData("SELECT id, gifted FROM secretSantaParticipants WHERE server = {}".format(server))
+        for i in range(len(secretSantaMembers)):
+            secretSantaInfo = secretSantaMembers[i]
+            print(secretSantaInfo)
+            secretSanta = secretSantaInfo[0]
+            secretSanta = await self.bot.fetch_user(secretSanta)
+            receiver_msg = SQLQuery.getData("SELECT message FROM secretSantaParticipants WHERE server = {0} AND id = {1}".format(server, secretSantaInfo[1]))[0][0]
+            receiver = await self.bot.fetch_user(secretSantaInfo[1])
+            msg = "{0}'s secret santa is {1}".format(secretSanta.name, receiver.name)
+            await secretSanta.create_dm()
+            if real == True:
+                print("sending DM to {0}".format(secretSanta))
+                try:
+                    await secretSanta.dm_channel.send(msg)
+                except Exception: 
+                    await interaction.channel.send("Failed to send message to {0}".format(secretSanta.name))
+                if receiver_msg != None:
+                    try:
+                        await secretSanta.dm_channel.send("They included a message to help you: {}".format(receiver_msg))
+                    except Exception: 
+                        await interaction.channel.send("Failed to send message to {0}".format(secretSanta.name))
+            else:
+                await interaction.channel.send(msg)
+                if receiver_msg != None:
+                    await interaction.channel.send("They included a message to help you: {}".format(receiver_msg))
+                else:
+                    await interaction.channel.send("No Message")
+        await interaction.channel.send("Merry Christmas")
+        await interaction.followup.send("DMs Sent", ephemeral=True)
+
 
     @app_commands.command(name="join", description="Join this year's secret santa!")
     async def join(self, interaction: discord.Interaction):

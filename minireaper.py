@@ -86,7 +86,6 @@ class MyClient(commands.Bot):
         await self.process_commands(message)
     
     async def on_ready(self):
-        await self.setup_hook()
         await client.change_presence(activity = discord.CustomActivity(name = "MK II"))
         print('Logged in as')
         print(client.user.name)
