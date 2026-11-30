@@ -45,7 +45,7 @@ After last year I upped the character limit massively, so you can enter up to 10
         await interaction.response.defer(ephemeral=True)
 
         server = interaction.guild_id
-        secretSantaMembers = SQLQuery.getData("SELECT id, message FROM secretSantaParticipants WHERE server = {}".format(server))
+        secretSantaMembers = SQLQuery.getData("SELECT id, message FROM secretSantaParticipants WHERE server = ?", server)
         random.shuffle(secretSantaMembers)
         for i in range(len(secretSantaMembers)):
             secretSantaInfo = secretSantaMembers[i]
@@ -58,6 +58,7 @@ After last year I upped the character limit massively, so you can enter up to 10
             receiver_msg = receiver[1]
             receiver = await self.bot.fetch_user(receiver[0])
             msg = "{0}'s secret santa is {1}".format(secretSanta.name, receiver.name)
+            # Stupidly, I am saving who is giving the gift under the id of the recipient
             SQLQuery.sendData("UPDATE secretSantaParticipants SET gifted = ? WHERE id = ? AND server = ?", secretSanta.id, receiver.id, server)
             await secretSanta.create_dm()
             if real == True:
@@ -82,19 +83,20 @@ After last year I upped the character limit massively, so you can enter up to 10
     
     @app_commands.command(name="resend", description="doesn't shuffle, just resends")
     @app_commands.checks.has_permissions(administrator=True)
-    async def resend(self, interaction: discord.Interaction, real: bool, member: discord.Member=None):
+    async def resend(self, interaction: discord.Interaction, real: bool, target: str | None):
         await interaction.response.defer(ephemeral=True)
+        target = int(target)
 
         server = interaction.guild_id
-        secretSantaMembers = SQLQuery.getData("SELECT id, gifted FROM secretSantaParticipants WHERE server = {}".format(server))
+        secretSantaMembers = SQLQuery.getData("SELECT gifted, id FROM secretSantaParticipants WHERE server = ?", server)
         for i in range(len(secretSantaMembers)):
             secretSantaInfo = secretSantaMembers[i]
             print(secretSantaInfo)
             secretSanta = secretSantaInfo[0]
             secretSanta = await self.bot.fetch_user(secretSanta)
-            if member != None and member != secretSanta:
-                pass
-            receiver_msg = SQLQuery.getData("SELECT message FROM secretSantaParticipants WHERE server = {0} AND id = {1}".format(server, secretSantaInfo[1]))[0][0]
+            if target != None and target != secretSanta.id:
+                continue
+            receiver_msg = SQLQuery.getData("SELECT message FROM secretSantaParticipants WHERE server = ? AND id = ?", server, secretSantaInfo[1])[0][0]
             receiver = await self.bot.fetch_user(secretSantaInfo[1])
             msg = "{0}'s secret santa is {1}".format(secretSanta.name, receiver.name)
             await secretSanta.create_dm()
