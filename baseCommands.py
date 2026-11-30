@@ -2,6 +2,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 import checks
+import datetime
 
 class BaseCommands(commands.Cog):
     def __init__(self, bot):
@@ -18,6 +19,19 @@ class BaseCommands(commands.Cog):
     @commands.hybrid_command()
     async def hybrid(self, ctx):
         await ctx.send("Hybrid")
+
+    @app_commands.command(name="clear-dms")
+    @checks.is_me()
+    async def clearDMs(self, interaction: discord.Interaction, userid: str, time: str):
+        user = await self.bot.fetch_user(int(userid))
+        print(user.name)
+        afterTime = datetime.datetime.fromtimestamp(int(time))
+        await user.create_dm()
+        async for message in user.dm_channel.history(after = afterTime):
+            if message.author == self.bot.user:
+                print(message.content)
+                await message.delete()
+        await interaction.response.send_message("messages cleared up to the timestamp", ephemeral=True)
 
     '''@commands.Cog.listener()
     async def on_message(self, message):
